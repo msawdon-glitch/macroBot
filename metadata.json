@@ -1,0 +1,5 @@
+{
+  "name": "MacroBot",
+  "description": "A Y2K-themed web app to track calories and macros by uploading an image or description, powered by Gemini and Google Sheets.",
+  "requestFramePermissions": []
+}

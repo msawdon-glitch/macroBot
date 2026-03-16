@@ -1,0 +1,75 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // ===============================================================
+    // Assumed Data Model
+    // ===============================================================
+    //
+    // Collection: users/{userId}/meals
+    // Document ID: auto-generated
+    // Fields:
+    //   - userId: string (required, immutable) - The UID of the user who logged the meal.
+    //   - date: string (required) - The date the meal was logged (YYYY-MM-DD).
+    //   - timestamp: string (required) - The exact time the meal was logged.
+    //   - foodItem: string (required, max 500 chars) - The name or description of the food.
+    //   - calories: number (required, >= 0) - Total calories.
+    //   - protein: number (required, >= 0) - Protein in grams.
+    //   - carbs: number (required, >= 0) - Carbohydrates in grams.
+    //   - fat: number (required, >= 0) - Fat in grams.
+    //   - source: string (required, 'ai' or 'manual') - How the meal was logged.
+    //
+    // ===============================================================
+
+    // Helper Functions
+    function isAuthenticated() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isAuthenticated() && request.auth.uid == userId;
+    }
+
+    function hasRequiredFields(fields) {
+      return request.resource.data.keys().hasAll(fields);
+    }
+
+    function hasOnlyAllowedFields(fields) {
+      return request.resource.data.keys().hasOnly(fields);
+    }
+
+    function isNonNegativeNumber(field) {
+      return request.resource.data[field] is number && request.resource.data[field] >= 0;
+    }
+
+    function isValidStringLength(field, minLen, maxLen) {
+      return request.resource.data[field] is string &&
+             request.resource.data[field].size() >= minLen &&
+             request.resource.data[field].size() <= maxLen;
+    }
+
+    function areImmutableFieldsUnchanged(fields) {
+      return !request.resource.data.diff(resource.data).affectedKeys().hasAny(fields);
+    }
+
+    function isValidMealEntry(userId) {
+      return hasRequiredFields(['userId', 'date', 'timestamp', 'foodItem', 'calories', 'protein', 'carbs', 'fat', 'source']) &&
+             hasOnlyAllowedFields(['userId', 'date', 'timestamp', 'foodItem', 'calories', 'protein', 'carbs', 'fat', 'source']) &&
+             request.resource.data.userId == userId &&
+             isValidStringLength('date', 10, 10) &&
+             isValidStringLength('timestamp', 10, 50) &&
+             isValidStringLength('foodItem', 1, 500) &&
+             isNonNegativeNumber('calories') &&
+             isNonNegativeNumber('protein') &&
+             isNonNegativeNumber('carbs') &&
+             isNonNegativeNumber('fat') &&
+             request.resource.data.source in ['ai', 'manual'];
+    }
+
+    match /users/{userId}/meals/{mealId} {
+      allow read: if isOwner(userId);
+      allow create: if isOwner(userId) && isValidMealEntry(userId);
+      allow update: if isOwner(userId) && isValidMealEntry(userId) && areImmutableFieldsUnchanged(['userId']);
+      allow delete: if isOwner(userId);
+    }
+  }
+}

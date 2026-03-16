@@ -1,0 +1,58 @@
+{
+  "entities": {
+    "MealEntry": {
+      "title": "MealEntry",
+      "description": "A meal logged by a user, either via AI analysis or manual entry.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "The UID of the user who logged the meal."
+        },
+        "date": {
+          "type": "string",
+          "description": "The date the meal was logged (YYYY-MM-DD)."
+        },
+        "timestamp": {
+          "type": "string",
+          "format": "date-time",
+          "description": "The exact time the meal was logged."
+        },
+        "foodItem": {
+          "type": "string",
+          "description": "The name or description of the food."
+        },
+        "calories": {
+          "type": "number",
+          "description": "Total calories."
+        },
+        "protein": {
+          "type": "number",
+          "description": "Protein in grams."
+        },
+        "carbs": {
+          "type": "number",
+          "description": "Carbohydrates in grams."
+        },
+        "fat": {
+          "type": "number",
+          "description": "Fat in grams."
+        },
+        "source": {
+          "type": "string",
+          "enum": ["ai", "manual"],
+          "description": "How the meal was logged."
+        }
+      },
+      "required": ["userId", "date", "timestamp", "foodItem", "calories", "protein", "carbs", "fat", "source"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}/meals/{mealId}": {
+      "schema": {
+        "$ref": "#/entities/MealEntry"
+      },
+      "description": "Meals logged by a specific user."
+    }
+  }
+}
